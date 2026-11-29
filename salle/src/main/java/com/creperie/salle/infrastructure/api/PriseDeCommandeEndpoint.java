@@ -21,7 +21,6 @@ import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.DiscriminatorMapping;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
-import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 
 import java.time.Instant;
 import java.util.List;
@@ -157,7 +156,7 @@ public class PriseDeCommandeEndpoint {
             @FormParam("nombreDeConvives") final NombreDeConvives nombreDeConvives,
             @Schema(type = SchemaType.INTEGER, implementation = Integer.class, required = true)
             @FormParam("numeroDeTable") final NumeroDeTable numeroDeTable) throws UseCaseException {
-        final Commande executed = commencerLaPriseDeCommandeUseCase.execute(new CommencerLaPriseDeCommande(nombreDeConvives, numeroDeTable, null));
+        final Commande executed = commencerLaPriseDeCommandeUseCase.execute(new CommencerLaPriseDeCommande(nombreDeConvives, numeroDeTable, null)).aggregateRoot();
         return new ResponseDTO(
                 CommandeDTO.from(executed),
                 eventRepository.loadOrderByVersionASC(executed.id()).stream().map(this::from).toList());
@@ -172,7 +171,7 @@ public class PriseDeCommandeEndpoint {
             @DeObfuscate @PathParam("commandIdentifier") final CommandeIdentifier commandeIdentifier,
             @Schema(type = SchemaType.STRING, implementation = String.class, required = true)
             @FormParam("nom") final Plat name) throws UseCaseException {
-        final Commande executed = ajouterPlatUseCase.execute(new AjouterPlat(commandeIdentifier, name));
+        final Commande executed = ajouterPlatUseCase.execute(new AjouterPlat(commandeIdentifier, name)).aggregateRoot();
         return new ResponseDTO(
                 CommandeDTO.from(executed),
                 eventRepository.loadOrderByVersionASC(executed.id()).stream().map(this::from).toList());
@@ -184,7 +183,7 @@ public class PriseDeCommandeEndpoint {
     public ResponseDTO finaliserLaCommande(
             @Schema(type = SchemaType.STRING, implementation = String.class, required = true)
             @DeObfuscate @PathParam("commandIdentifier") final CommandeIdentifier commandeIdentifier) throws UseCaseException {
-        final Commande executed = finaliserLaCommandeUseCase.execute(new FinaliserLaCommande(commandeIdentifier));
+        final Commande executed = finaliserLaCommandeUseCase.execute(new FinaliserLaCommande(commandeIdentifier)).aggregateRoot();
         return new ResponseDTO(
                 CommandeDTO.from(executed),
                 eventRepository.loadOrderByVersionASC(executed.id()).stream().map(this::from).toList());

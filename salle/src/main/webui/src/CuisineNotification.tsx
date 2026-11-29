@@ -1,41 +1,22 @@
-import {useEffect, useState} from "react";
-import {useSSE} from "react-hooks-sse";
-import {Alert, Snackbar} from "@mui/material";
-import {CommandePretePourEtreServie} from "./api/model";
+import {useEffect, useRef} from 'react';
+import {useSSE} from 'react-hooks-sse';
+import {Toast} from 'primereact/toast';
+import type {CommandePretePourEtreServie} from './api/model';
 
 export function CuisineNotifications() {
-    const cuisineNotification = useSSE<CommandePretePourEtreServie | undefined>(
-        "CommandePretePourEtreServie",
-        undefined
-    );
-
-    // État pour la Snackbar
-    const [open, setOpen] = useState(false);
-    const [message, setMessage] = useState("");
+    const notification = useSSE<CommandePretePourEtreServie | undefined>('CommandePretePourEtreServie', undefined);
+    const toast = useRef<Toast>(null);
 
     useEffect(() => {
-        if (cuisineNotification !== undefined) {
-            setMessage(`La commande pour la table ${cuisineNotification.numeroDeTable} est prête à être servi !`);
-            setOpen(true);
+        if (notification) {
+            toast.current?.show({
+                severity: 'success',
+                summary: `Table ${notification.numeroDeTable}`,
+                detail: 'La commande est prête à être servie.',
+                life: 7000,
+            });
         }
-    }, [cuisineNotification]);
+    }, [notification]);
 
-    return (
-        <>
-            <Snackbar
-                open={open}
-                onClose={() => setOpen(false)}
-                anchorOrigin={{vertical: "top", horizontal: "center"}}
-            >
-                <Alert
-                    onClose={() => setOpen(false)}
-                    severity="info"
-                    variant="filled"
-                    sx={{width: "100%"}}
-                >
-                    {message}
-                </Alert>
-            </Snackbar>
-        </>
-    );
+    return <Toast ref={toast} />;
 }

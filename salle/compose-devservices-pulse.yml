@@ -9,8 +9,8 @@ services:
     - '5432'
     environment:
     - POSTGRES_PASSWORD=quarkus
-    - POSTGRES_USER=quarkus
     - POSTGRES_DB=quarkus
+    - POSTGRES_USER=quarkus
     command:
     - postgres
     - -c
@@ -24,15 +24,14 @@ services:
     - -c
     - synchronized_standby_slots=replication_slot
     healthcheck:
-      timeout: 5s
-      start_period: 10s
       interval: 10s
-      retries: 5
+      start_period: 10s
+      timeout: 5s
       test: [
         CMD,
         pg_isready
       ]
-      
+      retries: 5
     volumes:
     - ./pulse_obfuscator.sql:/docker-entrypoint-initdb.d/pulse_obfuscator.sql:ro,z
     - ./pulse_sequences_tables.sql:/docker-entrypoint-initdb.d/pulse_sequences_tables.sql:ro,z
@@ -49,8 +48,8 @@ services:
     - '29092'
     environment:
     - CLUSTER_ID=oh-sxaDRTcyAr6pFRbXyzA
-    - NODE_ID=1
     - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+    - NODE_ID=1
     depends_on:
     - postgres
   connect:
@@ -65,23 +64,22 @@ services:
     - postgres
     environment:
     - BOOTSTRAP_SERVERS=kafka:29092
-    - STATUS_STORAGE_TOPIC=my_connect_statuses
-    - OFFSET_STORAGE_TOPIC=my_connect_offsets
-    - GROUP_ID=1
-    - CONFIG_STORAGE_TOPIC=my_connect_configs
     - LOG_LEVEL=INFO
+    - CONFIG_STORAGE_TOPIC=my_connect_configs
+    - GROUP_ID=1
+    - OFFSET_STORAGE_TOPIC=my_connect_offsets
+    - STATUS_STORAGE_TOPIC=my_connect_statuses
     healthcheck:
-      timeout: 5s
-      start_period: 10s
       interval: 10s
-      retries: 30
+      start_period: 10s
+      timeout: 5s
       test: [
         CMD,
         curl,
         -f,
         'http://localhost:8083/connectors'
       ]
-      
+      retries: 30
     depends_on:
     - postgres
     - kafka
@@ -93,17 +91,16 @@ services:
     ports:
     - '8200'
     environment:
-    - BAO_DEV_LISTEN_ADDRESS=0.0.0.0:8200
     - BAO_DEV_ROOT_TOKEN_ID=my-root-token
+    - BAO_DEV_LISTEN_ADDRESS=0.0.0.0:8200
     command:
     - server
     - -dev
     - -dev-no-store-token
     healthcheck:
-      timeout: 5s
-      start_period: 5s
       interval: 10s
-      retries: 3
+      start_period: 5s
+      timeout: 5s
       test: [
         CMD,
         wget,
@@ -112,7 +109,7 @@ services:
         --spider,
         'http://127.0.0.0:8200'
       ]
-      
+      retries: 3
   openbao-init:
     image: openbao/openbao:2.5.4
     labels:

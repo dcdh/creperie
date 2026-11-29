@@ -1,7 +1,7 @@
 package com.creperie.cuisine.infrastructure.handler;
 
 import com.creperie.cuisine.domain.Plat;
-import com.creperie.cuisine.domain.Production;
+import com.creperie.cuisine.domain.ProductionAggregateRoot;
 import com.creperie.cuisine.domain.command.CommandeIdentifier;
 import com.creperie.cuisine.domain.command.ProduireCommande;
 import com.creperie.cuisine.domain.usecase.ProduireCommandeUseCase;
@@ -102,7 +102,8 @@ public class NotificationPreparationHandler implements AsyncEventChannelMessageH
                 });
 
                 try {
-                    final Production executed = produireCommandeUseCase.execute(new ProduireCommande(commandeIdentifier, plats));
+                    final ProductionAggregateRoot executed = produireCommandeUseCase
+                            .execute(new ProduireCommande(commandeIdentifier, plats)).aggregateRoot();
                     Log.infov("Should notify event ''{0}''", eventType.type());
                     liveNotifierCommandeAProduireDTOPublisher.publish(
                             COMMANDE_A_PRODUIRE, new CommandeAProduireDTO(

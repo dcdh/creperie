@@ -2,13 +2,17 @@ package com.creperie.cuisine.infrastructure.api;
 
 import com.creperie.cuisine.domain.PreparationIdentifier;
 import com.creperie.cuisine.domain.Production;
+import com.creperie.cuisine.domain.ProductionAggregateRoot;
 import com.creperie.cuisine.domain.Status;
 import com.creperie.cuisine.domain.command.MarkProductionTerminee;
 import com.creperie.cuisine.domain.event.CommandeAProduire;
 import com.creperie.cuisine.domain.event.ProductionTerminee;
+import com.creperie.cuisine.domain.query.usecase.ListerCommandeAProduire;
+import com.creperie.cuisine.domain.query.usecase.ListerCommandeAProduireUseCase;
 import com.creperie.cuisine.domain.usecase.MarkProductionTermineeUseCase;
 import com.damdamdeo.pulse.extension.core.event.EventRepository;
 import com.damdamdeo.pulse.extension.core.event.ExecutedByEvent;
+import com.damdamdeo.pulse.extension.core.query.QueryException;
 import com.damdamdeo.pulse.extension.core.usecase.UseCaseException;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 import jakarta.ws.rs.*;
@@ -18,17 +22,21 @@ import org.eclipse.microprofile.openapi.annotations.media.DiscriminatorMapping;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import java.util.List;
+import java.util.Objects;
 
 @Path("production")
 public class ProductionEndpoint {
 
     private final MarkProductionTermineeUseCase markProductionTermineeUseCase;
-    private final EventRepository<Production, PreparationIdentifier> eventRepository;
+    private final EventRepository<ProductionAggregateRoot, PreparationIdentifier> eventRepository;
+    private final ListerCommandeAProduireUseCase listerCommandeAPreparerUseCase;
 
     public ProductionEndpoint(final MarkProductionTermineeUseCase markProductionTermineeUseCase,
-                              final EventRepository<Production, PreparationIdentifier> eventRepository) {
-        this.markProductionTermineeUseCase = markProductionTermineeUseCase;
-        this.eventRepository = eventRepository;
+                              final EventRepository<ProductionAggregateRoot, PreparationIdentifier> eventRepository,
+                              final ListerCommandeAProduireUseCase listerCommandeAPreparerUseCase) {
+        this.markProductionTermineeUseCase = Objects.requireNonNull(markProductionTermineeUseCase);
+        this.eventRepository = Objects.requireNonNull(eventRepository);
+        this.listerCommandeAPreparerUseCase = Objects.requireNonNull(listerCommandeAPreparerUseCase);
     }
 
     @RegisterForReflection(registerFullHierarchy = true)
@@ -36,13 +44,13 @@ public class ProductionEndpoint {
             name = "Event",
             description = "Generic events",
             oneOf = {
-                    CommandeAProduireDTO.class,
-                    ProductionTermineeDTO.class
+                    CommandeAProduireEventDTO.class,
+                    ProductionTermineeEventDTO.class
             },
             discriminatorProperty = "type",
             discriminatorMapping = {
-                    @DiscriminatorMapping(value = "CommandeAProduire", schema = CommandeAProduireDTO.class),
-                    @DiscriminatorMapping(value = "ProductionTerminee", schema = ProductionTermineeDTO.class)
+                    @DiscriminatorMapping(value = "CommandeAProduire", schema = CommandeAProduireEventDTO.class),
+                    @DiscriminatorMapping(value = "ProductionTerminee", schema = ProductionTermineeEventDTO.class)
             },
             requiredProperties = {"type"}
     )
@@ -52,7 +60,7 @@ public class ProductionEndpoint {
 
     @RegisterForReflection(registerFullHierarchy = true)
     @Schema(name = "Event", required = true, requiredProperties = {"type", "plats"})
-    public record CommandeAProduireDTO(List<PlatDTO> plats) implements EventDTO {
+    public record CommandeAProduireEventDTO(List<PlatDTO> plats) implements EventDTO {
         @Override
         public String getType() {
             return "CommandeAProduire";
@@ -61,7 +69,7 @@ public class ProductionEndpoint {
 
     @RegisterForReflection(registerFullHierarchy = true)
     @Schema(name = "Event", required = true, requiredProperties = {"nom", "type"})
-    public record ProductionTermineeDTO() implements EventDTO {
+    public record ProductionTermineeEventDTO() implements EventDTO {
         @Override
         public String getType() {
             return "ProductionTerminee";
@@ -76,10 +84,10 @@ public class ProductionEndpoint {
 
     @RegisterForReflection(registerFullHierarchy = true)
     @Schema(name = "Production", required = true, requiredProperties = {"id", "plats", "status"})
-    public record ProductionDTO(PreparationIdentifier id, List<PlatDTO> plats, Status status) {
+    public record ProductionDTO(String id, List<PlatDTO> plats, Status status) {
         public static ProductionDTO from(final Production production) {
             return new ProductionDTO(
-                    production.id(),
+                    production.preparationIdentifier().id(),
                     production.plats().stream().map(PlatDTO::from).toList(),
                     production.status());
         }
@@ -87,8 +95,8 @@ public class ProductionEndpoint {
 
     private EventDTO from(final ExecutedByEvent<?> event) {
         return switch (event.event()) {
-            case CommandeAProduire e -> new CommandeAProduireDTO(e.plats().stream().map(PlatDTO::from).toList());
-            case ProductionTerminee e -> new ProductionTermineeDTO();
+            case CommandeAProduire e -> new CommandeAProduireEventDTO(e.plats().stream().map(PlatDTO::from).toList());
+            case ProductionTerminee e -> new ProductionTermineeEventDTO();
             default -> throw new IllegalStateException("unhandled event: " + event);
         };
     }
@@ -100,9 +108,18 @@ public class ProductionEndpoint {
     public ResponseDTO markProductionTerminee(
             @Schema(type = SchemaType.STRING, implementation = String.class)
             @FormParam("id") final PreparationIdentifier id) throws UseCaseException {
-        final Production handled = markProductionTermineeUseCase.execute(new MarkProductionTerminee(id));
+        final Production handled = markProductionTermineeUseCase.execute(new MarkProductionTerminee(id)).aggregateRoot();
         return new ResponseDTO(
                 ProductionDTO.from(handled),
-                eventRepository.loadOrderByVersionASC(handled.id()).stream().map(this::from).toList());
+                eventRepository.loadOrderByVersionASC(handled.preparationIdentifier()).stream().map(this::from).toList());
+    }
+
+    @GET
+    @Produces(MediaType.APPLICATION_JSON)
+    public List<ProductionDTO> listerCommandeAProduire() throws QueryException {
+        return listerCommandeAPreparerUseCase.execute(new ListerCommandeAProduire())
+                .projections()
+                .stream().map(ProductionDTO::from)
+                .toList();
     }
 }

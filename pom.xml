@@ -15,15 +15,15 @@
     </modules>
 
     <properties>
-        <compiler-plugin.version>3.14.1</compiler-plugin.version>
+        <compiler-plugin.version>3.16.0</compiler-plugin.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-        <quarkus.platform.version>3.33.2</quarkus.platform.version>
+        <quarkus.platform.version>3.40.1.2</quarkus.platform.version>
         <skipITs>true</skipITs>
-        <surefire-plugin.version>3.5.4</surefire-plugin.version>
+        <surefire-plugin.version>3.5.6</surefire-plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -41,6 +41,11 @@
                 <version>${quarkus.platform.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.quarkiverse.micrometer.registry</groupId>
+                <artifactId>quarkus-micrometer-registry-otlp</artifactId>
+                <version>3.8.0</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -95,7 +100,7 @@
                 <plugin>
                     <groupId>com.github.eirslett</groupId>
                     <artifactId>frontend-maven-plugin</artifactId>
-                    <version>1.15.1</version>
+                    <version>2.0.2</version>
                     <executions>
                         <execution>
                             <id>install node and npm</id>
@@ -103,8 +108,8 @@
                                 <goal>install-node-and-npm</goal>
                             </goals>
                             <configuration>
-                                <nodeVersion>v20.16.0</nodeVersion>
-                                <npmVersion>10.2.3</npmVersion>
+                                <nodeVersion>v24.22.1</nodeVersion>
+                                <npmVersion>11.19.1</npmVersion>
                             </configuration>
                         </execution>
                         <execution>
@@ -113,19 +118,18 @@
                                 <goal>npm</goal>
                             </goals>
                             <configuration>
-                                <arguments>install --force</arguments>
+                                <arguments>ci</arguments>
                             </configuration>
                         </execution>
                         <execution>
                             <id>prod</id>
+                            <phase>generate-resources</phase>
                             <goals>
                                 <goal>npm</goal>
                             </goals>
                             <configuration>
-                                <arguments>run build</arguments>
+                                <arguments>run build:assets</arguments>
                             </configuration>
-                            <!-- Need to be generated after openapi in target directory -->
-                            <phase>package</phase>
                         </execution>
                     </executions>
                     <configuration>

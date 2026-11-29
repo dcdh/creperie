@@ -9,8 +9,8 @@ services:
     - '29092'
     environment:
     - CLUSTER_ID=oh-sxaDRTcyAr6pFRbXyzA
-    - NODE_ID=1
     - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+    - NODE_ID=1
     depends_on:
     - postgres
   postgres:
@@ -23,8 +23,8 @@ services:
     - '5432'
     environment:
     - POSTGRES_USER=quarkus
-    - POSTGRES_DB=quarkus
     - POSTGRES_PASSWORD=quarkus
+    - POSTGRES_DB=quarkus
     command:
     - postgres
     - -c
@@ -38,10 +38,10 @@ services:
     - -c
     - synchronized_standby_slots=replication_slot
     healthcheck:
-      timeout: 5s
-      start_period: 10s
-      interval: 10s
       retries: 5
+      interval: 10s
+      start_period: 10s
+      timeout: 5s
       test: [
         CMD,
         pg_isready
@@ -65,10 +65,10 @@ services:
     - -dev
     - -dev-no-store-token
     healthcheck:
-      timeout: 5s
-      start_period: 5s
-      interval: 10s
       retries: 3
+      interval: 10s
+      start_period: 5s
+      timeout: 5s
       test: [
         CMD,
         wget,
@@ -87,8 +87,8 @@ services:
     links:
     - openbao
     environment:
-    - BAO_ADDR=http://openbao:8200
     - BAO_TOKEN=my-root-token
+    - BAO_ADDR=http://openbao:8200
     entrypoint: [
       sh,
       -c,

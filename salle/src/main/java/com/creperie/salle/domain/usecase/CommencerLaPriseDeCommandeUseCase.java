@@ -7,8 +7,8 @@ import com.damdamdeo.pulse.extension.core.SequenceNumber;
 import com.damdamdeo.pulse.extension.core.command.CommandHandler;
 import com.damdamdeo.pulse.extension.core.usecase.AbstractCreationalDomainUseCase;
 import com.damdamdeo.pulse.extension.core.usecase.UseCaseExecutionException;
-import com.damdamdeo.pulse.extension.core.usecase.audience.Audience;
-import com.damdamdeo.pulse.extension.core.usecase.audience.Everyone;
+import com.damdamdeo.pulse.extension.core.usecase.permission.Everyone;
+import com.damdamdeo.pulse.extension.core.usecase.permission.Permission;
 
 import java.util.List;
 import java.util.Objects;
@@ -42,7 +42,7 @@ public class CommencerLaPriseDeCommandeUseCase extends AbstractCreationalDomainU
     }
 
     @Override
-    public List<Audience> audiences() {
-        return List.of(Everyone.INSTANCE);
+    public List<Permission<CommandeIdentifier, CommencerLaPriseDeCommande>> permissions() {
+        return List.of(new Everyone<>());
     }
 }

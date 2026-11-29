@@ -296,6 +296,7 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - PULSE_DEBEZIUM_CONNECT_HOST=connect
       - PULSE_DEBEZIUM_CONNECT_PORT=8083
+      - PULSE_QUERY_MASTER_KEY
       # vault authentication
       - QUARKUS_VAULT_URL=http://openbao:8200
       - QUARKUS_VAULT_AUTHENTICATION_USERPASS_USERNAME=bob

@@ -17,6 +17,11 @@ export default defineConfig({
     },
     input: {
       target: './../../../target/openapi.yaml',
+      filters: {
+        mode: 'exclude',
+        tags: ['Feature Endpoint', 'File Endpoint'],
+        schemas: ['ContentType', 'FileInfo', 'Traceability'],
+      },
     },
     hooks: {
       afterAllFilesWrite: 'prettier --write',

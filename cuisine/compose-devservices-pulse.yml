@@ -8,9 +8,9 @@ services:
     - '9092'
     - '29092'
     environment:
-    - NODE_ID=1
     - CLUSTER_ID=oh-sxaDRTcyAr6pFRbXyzA
     - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+    - NODE_ID=1
     depends_on:
     - postgres
   connect:
@@ -24,12 +24,12 @@ services:
     - kafka
     - postgres
     environment:
-    - OFFSET_STORAGE_TOPIC=my_connect_offsets
     - STATUS_STORAGE_TOPIC=my_connect_statuses
     - BOOTSTRAP_SERVERS=kafka:29092
     - LOG_LEVEL=INFO
     - CONFIG_STORAGE_TOPIC=my_connect_configs
     - GROUP_ID=1
+    - OFFSET_STORAGE_TOPIC=my_connect_offsets
     healthcheck:
       retries: 30
       interval: 10s
@@ -80,6 +80,8 @@ services:
       ]
       
     volumes:
+    - ./pulse_query_file.sql:/docker-entrypoint-initdb.d/pulse_query_file.sql:ro,z
+    - ./cuisine_production_query_event_counter.sql:/docker-entrypoint-initdb.d/cuisine_production_query_event_counter.sql:ro,z
     - ./pulse_sequences_tables.sql:/docker-entrypoint-initdb.d/pulse_sequences_tables.sql:ro,z
     - ./cuisine_production_aggregates.sql:/docker-entrypoint-initdb.d/cuisine_production_aggregates.sql:ro,z
     - ./cuisine_production_aggregate_executed_by.sql:/docker-entrypoint-initdb.d/cuisine_production_aggregate_executed_by.sql:ro,z
@@ -121,8 +123,8 @@ services:
     links:
     - openbao
     environment:
-    - BAO_ADDR=http://openbao:8200
     - BAO_TOKEN=my-root-token
+    - BAO_ADDR=http://openbao:8200
     entrypoint: [
       sh,
       -c,
