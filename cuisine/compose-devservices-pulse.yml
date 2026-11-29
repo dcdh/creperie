@@ -14,7 +14,7 @@ services:
     depends_on:
     - postgres
   connect:
-    image: quay.io/debezium/connect:3.5.0.Final
+    image: quay.io/debezium/connect:3.7.1.Final
     labels:
       io.quarkus.devservices.compose.config_map.port.8083: pulse.debezium.connect.port
     restart: always
@@ -30,6 +30,8 @@ services:
     - CONFIG_STORAGE_TOPIC=my_connect_configs
     - GROUP_ID=1
     - OFFSET_STORAGE_TOPIC=my_connect_offsets
+    - CONNECT_PLUGIN_DISCOVERY=service_load
+    - KAFKA_HEAP_OPTS=-Xms64m -Xmx192m
     healthcheck:
       retries: 30
       interval: 10s
@@ -41,7 +43,14 @@ services:
         -f,
         'http://localhost:8083/connectors'
       ]
-      
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 384M
+        reservations:
+          cpus: '0.10'
+          memory: 256M
     depends_on:
     - postgres
     - kafka
@@ -75,10 +84,9 @@ services:
       start_period: 10s
       timeout: 5s
       test: [
-        CMD,
-        pg_isready
+        "CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
       ]
-      
+
     volumes:
     - ./pulse_query_file.sql:/docker-entrypoint-initdb.d/pulse_query_file.sql:ro,z
     - ./cuisine_production_query_event_counter.sql:/docker-entrypoint-initdb.d/cuisine_production_query_event_counter.sql:ro,z
@@ -113,7 +121,7 @@ services:
         --spider,
         'http://127.0.0.0:8200'
       ]
-      
+
   openbao-init:
     image: openbao/openbao:2.5.4
     labels:

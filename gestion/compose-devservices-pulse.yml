@@ -43,10 +43,9 @@ services:
       start_period: 10s
       timeout: 5s
       test: [
-        CMD,
-        pg_isready
+        "CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
       ]
-      
+
     volumes:
     - ./gestion_statistics_aggregate_executed_by.sql:/docker-entrypoint-initdb.d/gestion_statistics_aggregate_executed_by.sql:ro,z
     - ./gestion_statistics_idempotency_consumer.sql:/docker-entrypoint-initdb.d/gestion_statistics_idempotency_consumer.sql:ro,z
@@ -77,7 +76,7 @@ services:
         --spider,
         'http://127.0.0.0:8200'
       ]
-      
+
   openbao-init:
     image: openbao/openbao:2.5.4
     labels:

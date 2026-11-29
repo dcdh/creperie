@@ -26,8 +26,7 @@ services:
       interval: 10s
       retries: 5
       test: [
-        CMD,
-        pg_isready
+        "CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
       ]
       timeout: 5s
     volumes:
@@ -66,7 +65,7 @@ services:
   # https://debezium.io/documentation/reference/stable/operations/monitoring.html
   # https://github.com/debezium/debezium-examples/tree/main/monitoring
   connect:
-    image: quay.io/debezium/connect:3.3.1.Final
+    image: quay.io/debezium/connect:3.7.1.Final
 #    build:
 #      context: debezium-jmx-exporter
 #      args:
@@ -87,6 +86,8 @@ services:
       - STATUS_STORAGE_TOPIC=my_connect_statuses
       - OFFSET_STORAGE_TOPIC=my_connect_offsets
       - BOOTSTRAP_SERVERS=kafka:9092
+      - CONNECT_PLUGIN_DISCOVERY=service_load
+      - KAFKA_HEAP_OPTS=-Xms64m -Xmx192m
 #      - KAFKA_OPTS=-javaagent:/kafka/etc/jmx_prometheus_javaagent.jar=7071:/kafka/etc/config.yml
 #      - JMXHOST=0.0.0.0
 #      - JMXPORT=9012
@@ -101,6 +102,14 @@ services:
         'http://localhost:8083/connectors'
       ]
       timeout: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 384M
+        reservations:
+          cpus: '0.10'
+          memory: 256M
     depends_on:
       - postgres
       - kafka
@@ -124,6 +133,7 @@ services:
       - KAFKA_CLUSTERS_0_METRICS_STORE_PROMETHEUS_URL=http://otel-lgtm:9090
       - KAFKA_CLUSTERS_0_METRICS_STORE_PROMETHEUS_REMOTEWRITE=true
       - KAFKA_CLUSTERS_0_METRICS_STORE_KAFKA_TOPIC=kafka_metrics
+      - JAVA_TOOL_OPTIONS=-Xms64m -Xmx256m -XX:+UseSerialGC -XX:ActiveProcessorCount=1
     healthcheck:
       start_period: 12s
       interval: 1s
@@ -136,6 +146,14 @@ services:
         'http://127.0.0.1:8080'
       ]
       timeout: 1s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 384M
+        reservations:
+          cpus: '0.10'
+          memory: 256M
   openbao:
     image: openbao/openbao:2.5.4
     labels:
